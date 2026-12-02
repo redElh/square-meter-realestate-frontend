@@ -194,7 +194,7 @@ const Home: React.FC = () => {
     );
   };
 
-  const formatPrice = (price: number, type: 'buy' | 'rent' | 'seasonal', sourceCurrency: string = 'MAD', pricePeriod?: number) => {
+  const formatPrice = (price: number, type: 'buy' | 'rent' | 'seasonal', sourceCurrency: string = 'MAD', pricePeriod?: number, priceFrom = false) => {
     // List of supported currencies
     const supportedCurrencies = ['EUR', 'USD', 'GBP', 'AED', 'MAD'];
     
@@ -218,6 +218,11 @@ const Home: React.FC = () => {
     }
     
     const formattedPrice = formatCurrencyPrice(price, finalCurrency as any);
+
+    // Listings flagged as "price from" keep the prefix even without a period.
+    if (priceFrom) {
+      return t('properties.listing.fromPrice', { price: formattedPrice });
+    }
     
     // Use period from API if available: 1=Jour, 2=Semaine, 3=Quinzaine, 4=Mois, 5=Trimestre, 6=Bimensuel, 7=Semestre, 8=An
     if (pricePeriod) {
@@ -559,7 +564,7 @@ const Home: React.FC = () => {
                           {/* right price */}
                           <div className="flex lg:flex-col items-center lg:items-end justify-between lg:justify-start gap-4 lg:text-right shrink-0 lg:min-w-[190px] border-t lg:border-t-0 border-gray-100 pt-4 lg:pt-0">
                             <div>
-                              <div className="font-serif text-[21px] sm:text-[23px] lg:text-[25px] leading-none tracking-[-0.02em] font-light text-[#023927]">{formatPrice(property.price, property.type, property.currency, property.pricePeriod)}</div>
+                              <div className="font-serif text-[21px] sm:text-[23px] lg:text-[25px] leading-none tracking-[-0.02em] font-light text-[#023927]">{formatPrice(property.price, property.type, property.currency, property.pricePeriod, property.priceFrom)}</div>
                               <div className="text-[10px] tracking-[0.18em] uppercase text-gray-400 mt-1.5 font-medium">{property.type === 'buy' ? 'Prix' : property.type === 'rent' ? 'Par mois' : 'Saisonnier'}</div>
                             </div>
                             <Link to={`/properties/${property.id}`} className="group/cta inline-flex items-center gap-2.5 sm:gap-3 shrink-0">

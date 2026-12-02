@@ -391,9 +391,11 @@ const PropertyDetail: React.FC = () => {
                 </span>
                 <span className="inline-flex items-baseline gap-2 rounded-full bg-white px-4 py-2 shadow-[0_10px_28px_rgba(0,0,0,0.30)]">
                   <span className="font-didont text-[17px] sm:text-[20px] lg:text-[22px] text-[#023927] leading-none">
-                    {property.type === 'seasonal' || property.pricePeriod === 1
-                      ? t('properties.listing.fromPerDay', { price: formatPrice(property.price || 0, property.currency as any || 'EUR') })
-                      : formatPrice(property.price || 0, property.currency as any || 'EUR')}
+                    {property.priceFrom
+                      ? t('properties.listing.fromPrice', { price: formatPrice(property.price || 0, property.currency as any || 'EUR') })
+                      : property.type === 'seasonal' || property.pricePeriod === 1
+                        ? t('properties.listing.fromPerDay', { price: formatPrice(property.price || 0, property.currency as any || 'EUR') })
+                        : formatPrice(property.price || 0, property.currency as any || 'EUR')}
                   </span>
                 </span>
               </div>

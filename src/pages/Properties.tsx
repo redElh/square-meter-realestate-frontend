@@ -799,7 +799,7 @@ const heroRef = useRef<HTMLElement>(null);
 
   
 
-  const formatPropertyPrice = (price: number, type: 'buy' | 'rent' | 'seasonal', sourceCurrency: string = 'MAD', pricePeriod?: number) => {
+  const formatPropertyPrice = (price: number, type: 'buy' | 'rent' | 'seasonal', sourceCurrency: string = 'MAD', pricePeriod?: number, priceFrom = false) => {
     // List of supported currencies
     const supportedCurrencies = ['EUR', 'USD', 'GBP', 'AED', 'MAD'];
     
@@ -823,6 +823,11 @@ const heroRef = useRef<HTMLElement>(null);
     }
     
     const formattedPrice = formatCurrencyPrice(price, finalCurrency as any);
+
+    // Listings flagged as "price from" keep the prefix even without a period.
+    if (priceFrom) {
+      return t('properties.listing.fromPrice', { price: formattedPrice });
+    }
     
     // Use period from API if available: 1=Jour, 2=Semaine, 3=Quinzaine, 4=Mois, 5=Trimestre, 6=Bimensuel, 7=Semestre, 8=An
     if (pricePeriod) {
@@ -862,7 +867,7 @@ const heroRef = useRef<HTMLElement>(null);
         statusLabel={statusLabel}
         sold={sold}
         exclusive={isExclusiveProperty(property)}
-        priceLabel={formatPropertyPrice(property.price, property.type, property.currency, property.pricePeriod)}
+        priceLabel={formatPropertyPrice(property.price, property.type, property.currency, property.pricePeriod, property.priceFrom)}
         priceCaption={property.type === 'buy' ? 'Prix' : property.type === 'rent' ? 'Par mois' : 'Saisonnier'}
         isFavorite={favorites.includes(property.id)}
         onToggleFavorite={toggleFavorite}

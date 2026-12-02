@@ -625,6 +625,7 @@
       "forRent": "АРЕНДА",
       "forVacation": "ОТПУСК",
       "fromPerDay": "от {{price}}/день",
+      "fromPrice": "от {{price}}",
       "view": "Смотреть",
       "loadMore": "Посмотреть больше объектов",
       "showing": "Показано",

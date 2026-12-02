@@ -638,6 +638,7 @@
       "forRent": "ZU VERMIETEN",
       "forVacation": "URLAUB",
       "fromPerDay": "ab {{price}}/Tag",
+      "fromPrice": "ab {{price}}",
       "view": "Ansehen",
       "loadMore": "Mehr Immobilien anzeigen",
       "showing": "Anzeige",

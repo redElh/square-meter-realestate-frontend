@@ -625,6 +625,7 @@
       "forRent": "FOR RENT",
       "forVacation": "VACATION",
       "fromPerDay": "from {{price}}/day",
+      "fromPrice": "from {{price}}",
       "view": "View",
       "loadMore": "View more properties",
       "showing": "Showing",

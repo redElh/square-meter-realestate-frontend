@@ -628,6 +628,7 @@
       "forRent": "EN ALQUILER",
       "forVacation": "VACACIONES",
       "fromPerDay": "desde {{price}}/día",
+      "fromPrice": "desde {{price}}",
       "view": "Ver",
       "loadMore": "Ver más propiedades",
       "showing": "Mostrando",

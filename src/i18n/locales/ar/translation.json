@@ -625,6 +625,7 @@
       "forRent": "للإيجار",
       "forVacation": "عطلة",
       "fromPerDay": "من {{price}}/يوم",
+      "fromPrice": "من {{price}}",
       "view": "عرض",
       "loadMore": "عرض المزيد من العقارات",
       "showing": "عرض",

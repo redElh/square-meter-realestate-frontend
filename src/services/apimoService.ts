@@ -246,6 +246,7 @@ export interface Property {
   status?: number; // APIMO status (1=published, 30/31/32=sold, etc.)
   price: number;
   pricePeriod?: number; // 1=Jour, 2=Semaine, 3=Quinzaine, 4=Mois, 5=Trimestre, 6=Bimensuel, 7=Semestre, 8=An
+  priceFrom?: boolean; // Show "à partir de" before the price even when there is no period
   location: string;
   surface: number;
   bedrooms: number;
@@ -305,6 +306,11 @@ export const isSoldStatus = (status?: number): boolean => !!status && SOLD_STATU
 // Add a reference here when a listing shows up under the wrong tab. Remove it
 // once the record is corrected in Apimo.
 const FORCED_SALE_REFERENCES = new Set<string>(['86919491', '87603435']);
+
+// Sale listings that must still display a "à partir de" (= starting from) prefix
+// before the price, even though they have no price period. Reference 87603435 is
+// a sale whose price is a range (value → max), so the "from" wording is kept.
+const PRICE_FROM_REFERENCES = new Set<string>(['87603435']);
 
 // Mapping functions
 const getCategoryType = (
@@ -515,6 +521,7 @@ const mapApimoToProperty = (apimoProperty: ApimoProperty, language: string = 'fr
     subtype: apimoProperty.subtype, // APIMO subtype number
     price: apimoProperty.price?.value || 0,
     pricePeriod: apimoProperty.price?.period, // 1=Jour, 2=Semaine, 3=Quinzaine, 4=Mois, 5=Trimestre, 6=Bimensuel, 7=Semestre, 8=An
+    priceFrom: !!apimoProperty.reference && PRICE_FROM_REFERENCES.has(String(apimoProperty.reference).trim()),
     currency: apimoProperty.price?.currency || 'EUR',
     location,
     city: cityName,
