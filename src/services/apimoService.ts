@@ -304,7 +304,7 @@ export const isSoldStatus = (status?: number): boolean => !!status && SOLD_STATU
 //
 // Add a reference here when a listing shows up under the wrong tab. Remove it
 // once the record is corrected in Apimo.
-const FORCED_SALE_REFERENCES = new Set<string>(['86919491']);
+const FORCED_SALE_REFERENCES = new Set<string>(['86919491', '87603435']);
 
 // Mapping functions
 const getCategoryType = (
