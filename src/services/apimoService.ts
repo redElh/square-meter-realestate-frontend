@@ -330,6 +330,9 @@ const getCategoryType = (
     if (subcategory === 22 || subcategory === 23) return 'seasonal';
     return 'rent';
   }
+  // New development (category 4) with "New construction" subcategory (41)
+  // must be listed for sale, not in the seasonal/vacances tab.
+  if (category === 4 && subcategory === 41) return 'buy';
   if (category === 3 || category === 4) return 'seasonal'; // Category 3 or 4 = Seasonal
   return 'buy'; // Default fallback
 };
@@ -521,7 +524,11 @@ const mapApimoToProperty = (apimoProperty: ApimoProperty, language: string = 'fr
     subtype: apimoProperty.subtype, // APIMO subtype number
     price: apimoProperty.price?.value || 0,
     pricePeriod: apimoProperty.price?.period, // 1=Jour, 2=Semaine, 3=Quinzaine, 4=Mois, 5=Trimestre, 6=Bimensuel, 7=Semestre, 8=An
-    priceFrom: !!apimoProperty.reference && PRICE_FROM_REFERENCES.has(String(apimoProperty.reference).trim()),
+    // "À partir de" for range-priced sales and for new developments
+    // (category 4 = Programme neuf, subcategory 41 = Construction neuve).
+    priceFrom:
+      (!!apimoProperty.reference && PRICE_FROM_REFERENCES.has(String(apimoProperty.reference).trim())) ||
+      (apimoProperty.category === 4 && apimoProperty.subcategory === 41),
     currency: apimoProperty.price?.currency || 'EUR',
     location,
     city: cityName,
