@@ -10,16 +10,26 @@ interface TranslationCache {
 // In-memory cache to avoid re-translating
 const cache: TranslationCache = {};
 
+export interface TranslateOptions {
+  /**
+   * By default English targets are returned unchanged because property data is
+   * already in English. Set this to true for content that must be translated
+   * into English too (for example Google reviews).
+   */
+  skipEnglishShortcut?: boolean;
+}
+
 /**
  * Translate text using Google Translate unofficial API
  */
 export async function translateText(
   text: string,
   targetLang: string,
-  sourceLang: string = 'auto'
+  sourceLang: string = 'auto',
+  options: TranslateOptions = {}
 ): Promise<string> {
   // Generate cache key
-  const cacheKey = `${text}:${sourceLang}:${targetLang}`;
+  const cacheKey = `${text}:${sourceLang}:${targetLang}${options.skipEnglishShortcut ? ':force' : ''}`;
   
   // Check cache
   if (cache[cacheKey]) {
@@ -27,7 +37,7 @@ export async function translateText(
   }
   
   // Don't translate if target is English (properties are already in English from API)
-  if (targetLang === 'en') {
+  if (targetLang === 'en' && !options.skipEnglishShortcut) {
     cache[cacheKey] = text;
     return text;
   }
@@ -80,10 +90,11 @@ export async function translateText(
 export async function translateBatch(
   texts: string[],
   targetLang: string,
-  sourceLang: string = 'auto'
+  sourceLang: string = 'auto',
+  options: TranslateOptions = {}
 ): Promise<string[]> {
   // Don't translate if target is English (properties are already in English)
-  if (targetLang === 'en') {
+  if (targetLang === 'en' && !options.skipEnglishShortcut) {
     return texts;
   }
   
@@ -95,7 +106,7 @@ export async function translateBatch(
   for (let i = 0; i < texts.length; i += batchSize) {
     const batch = texts.slice(i, i + batchSize);
     const batchTranslations = await Promise.all(
-      batch.map(text => translateText(text, targetLang, sourceLang))
+      batch.map(text => translateText(text, targetLang, sourceLang, options))
     );
     results.push(...batchTranslations);
     
