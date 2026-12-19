@@ -242,6 +242,7 @@
     "testimonials": {
       "title": "Client Testimonials",
       "subtitle": "They trusted us for their real estate projects",
+      "fullReviewLabel": "Full review by {{name}}",
       "clients": {
         "aicha": {
           "name": "Aïcha B.",
@@ -255,7 +256,9 @@
           "name": "Thomas L.",
           "text": "Perfect for our seasonal rental. Beautiful properties and impeccable service. We will definitely come back."
         }
-      }
+      },
+      "seeAll": "See all reviews on Google Maps",
+      "sharePrompt": "Did you enjoy our service? Share your review on Google."
     },
     "values": {
       "title": "Our Values",

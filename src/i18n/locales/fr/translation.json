@@ -242,6 +242,7 @@
     "testimonials": {
       "title": "Témoignages Clients",
       "subtitle": "Ils nous ont fait confiance pour leurs projets immobiliers",
+      "fullReviewLabel": "Avis complet de {{name}}",
       "clients": {
         "aicha": {
           "name": "Aïcha B.",
@@ -255,7 +256,9 @@
           "name": "Thomas L.",
           "text": "Parfait pour notre location saisonnière. De belles propriétés et un service impeccable. Nous reviendrons sans hésiter."
         }
-      }
+      },
+      "seeAll": "Voir tous les avis sur Google Maps",
+      "sharePrompt": "Vous avez apprécié notre service ? Partagez votre avis sur Google."
     },
     "values": {
       "title": "Nos Valeurs",

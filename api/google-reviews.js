@@ -8,8 +8,8 @@ const chromium = require('@sparticuz/chromium');
 const playwright = require('playwright-core');
 const fs = require('fs');
 
-// Your actual Google Maps URL
-const GOOGLE_MAPS_URL = 'https://www.google.com/maps/place/M%C2%B2+Square+Meter/@31.4938096,-9.7575766,17z/data=!4m8!3m7!1s0x6b0f78fc73018673:0x9f971ab9cce20129!8m2!3d31.4938051!4d-9.7550017!9m1!1b1!16s%2Fg%2F11wth7gqpg';
+// Google Maps place URL used as the reviews source
+const GOOGLE_MAPS_URL = 'https://www.google.com/maps/place/M2+SQUARE+METER/@31.5092207,-9.7659351,17z/data=!3m1!4b1!4m6!3m5!1s0xdad9b09c6937a49:0xb55e19a0b2ea3c65!8m2!3d31.5092207!4d-9.7659351!16s%2Fg%2F11_154ptjb?hl=fr';
 
 const IS_WINDOWS = process.platform === 'win32';
 
@@ -126,7 +126,7 @@ async function scrapeGoogleReviews() {
     
     const page = await context.newPage();
     
-    console.log('📍 Navigating to Google Maps...');
+    console.log('📍 Navigating to Google reviews source...');
     await page.goto(GOOGLE_MAPS_URL, { 
       waitUntil: 'domcontentloaded',
       timeout: 30000 
@@ -135,10 +135,11 @@ async function scrapeGoogleReviews() {
     // Wait for page to load
     await page.waitForTimeout(5000);
     
-    // Try to click on reviews tab
+    // Try to click on reviews tab / "more reviews" link (works for Maps and searchviewer fiche)
     try {
-      // Look for reviews button/tab
-      const reviewsButton = await page.locator('button:has-text("Avis"), button:has-text("Reviews"), [role="tab"]:has-text("Avis"), [role="tab"]:has-text("Reviews")').first();
+      const reviewsButton = await page.locator(
+        'button:has-text("Avis"), button:has-text("Reviews"), [role="tab"]:has-text("Avis"), [role="tab"]:has-text("Reviews"), a:has-text("Avis"), a:has-text("Reviews"), a:has-text("Plus d\'avis"), a:has-text("More reviews")'
+      ).first();
       if (await reviewsButton.isVisible({ timeout: 3000 }).catch(() => false)) {
         await reviewsButton.click();
         await page.waitForTimeout(3000);
@@ -160,6 +161,31 @@ async function scrapeGoogleReviews() {
       console.log('Could not scroll for more reviews');
     }
     
+    // Expand truncated reviews ("Plus" / "More") so we extract the full text,
+    // not just Google's shortened preview.
+    try {
+      const expandButtons = page.locator(
+        'button[aria-label="Voir plus"], button[aria-label="More"], button[aria-label="Plus"], button.w8nwRe'
+      );
+      const expandCount = await expandButtons.count();
+      for (let i = 0; i < expandCount; i++) {
+        try {
+          const btn = expandButtons.nth(i);
+          if (await btn.isVisible({ timeout: 500 }).catch(() => false)) {
+            await btn.click({ timeout: 1500 });
+            await page.waitForTimeout(150);
+          }
+        } catch (e) {
+          // Ignore an individual expansion failure and keep the other reviews
+        }
+      }
+      if (expandCount > 0) {
+        console.log(`🔎 Expanded ${expandCount} truncated review button(s)`);
+      }
+    } catch (e) {
+      console.log('Could not expand truncated reviews:', e.message);
+    }
+
     console.log('📖 Extracting reviews...');
     
     // Wait a bit more for content to load
@@ -167,8 +193,10 @@ async function scrapeGoogleReviews() {
     
     // Extract business rating info first
     const businessInfo = await page.evaluate(() => {
-      const ratingText = document.querySelector('[role="img"][aria-label*="stars"]')?.getAttribute('aria-label');
-      const reviewCount = document.querySelector('button[aria-label*="reviews"]')?.textContent;
+      const ratingEl = document.querySelector('[role="img"][aria-label*="star"], [role="img"][aria-label*="étoile"], [role="img"][aria-label*="Étoile"]');
+      const ratingText = ratingEl?.getAttribute('aria-label') || '';
+      const reviewCountEl = Array.from(document.querySelectorAll('button,span')).find(el => /avis|reviews/i.test(el.textContent || '') && /\d/.test(el.textContent || ''));
+      const reviewCount = reviewCountEl?.textContent?.trim() || '';
       return { ratingText, reviewCount };
     });
     
@@ -177,129 +205,97 @@ async function scrapeGoogleReviews() {
     // Extract reviews - try multiple selector strategies
     const reviews = await page.evaluate(() => {
       const extractedReviews = [];
-      
-      // Try to find all review containers
-      // Google Maps uses different selectors, let's try them all
-      const possibleSelectors = [
-        '.jftiEf',                    // Common review container
-        '[data-review-id]',           // Reviews with IDs
-        'div[jslog*="review"]',       // JSLog reviews
-        '.fontBodyMedium',            // Body text containers
-        'div[aria-label*="star"]',    // Containers with star ratings
-      ];
-      
-      let reviewElements = [];
-      
-      for (const selector of possibleSelectors) {
-        const elements = Array.from(document.querySelectorAll(selector));
-        if (elements.length > 0) {
-          reviewElements = elements;
-          break;
-        }
-      }
-      
-      // If no specific review containers, try to extract from the overall content
+      const seen = new Set();
+
+      let reviewElements = Array.from(document.querySelectorAll('[data-review-id]'));
       if (reviewElements.length === 0) {
-        reviewElements = Array.from(document.querySelectorAll('div')).filter(el => {
-          const text = el.textContent || '';
-          const hasStars = el.querySelector('[role="img"][aria-label*="star"]') !== null;
-          const hasText = text.length > 50 && text.length < 1000;
-          return hasStars && hasText;
-        });
+        reviewElements = Array.from(document.querySelectorAll('.jftiEf'));
       }
-      
+
       reviewElements.forEach((container, index) => {
-        if (index >= 15) return; // Limit to 15 reviews
-        
+        if (extractedReviews.length >= 15) return;
+
         try {
-          // Extract author name
           let authorName = 'Anonymous';
           const authorElement = container.querySelector('.d4r55, button[aria-label]');
           if (authorElement) {
-            authorName = (authorElement.textContent?.trim() || 
-                        authorElement.getAttribute('aria-label')?.split(',')[0] || 
+            authorName = (authorElement.textContent?.trim() ||
+                        authorElement.getAttribute('aria-label')?.split(',')[0] ||
                         'Anonymous')
-                        .replace(/^Photo de\s*/i, '')  // Remove "Photo de" prefix
-                        .replace(/^Photo of\s*/i, '')  // Remove "Photo of" prefix
+                        .replace(/^Photo de\s*/i, '')
+                        .replace(/^Photo of\s*/i, '')
                         .trim();
           }
-          
-          // If still anonymous, try finding any button or strong text near the top
           if (authorName === 'Anonymous') {
             const buttons = container.querySelectorAll('button');
             for (const btn of Array.from(buttons)) {
               const text = btn.textContent?.trim() || '';
-              if (text && text.length > 2 && text.length < 50 && !text.includes('star')) {
+              if (text && text.length > 2 && text.length < 50 && !/star|étoile/i.test(text)) {
                 authorName = text;
                 break;
               }
             }
           }
-          
-          // Extract rating
-          let rating = 5;
-          const ratingElement = container.querySelector('[role="img"][aria-label*="star"]');
+
+          let rating = 0;
+          const ratingElement = container.querySelector('[role="img"][aria-label*="star"], [role="img"][aria-label*="étoile"], [role="img"][aria-label*="Étoile"]');
           if (ratingElement) {
             const ariaLabel = ratingElement.getAttribute('aria-label') || '';
             const match = ariaLabel.match(/(\d+)/);
-            if (match) rating = parseInt(match[1]);
+            if (match) rating = parseInt(match[1], 10);
           }
-          
-          // Extract review text
+
           let reviewText = '';
-          const textElement = container.querySelector('.wiI7pd, .MyEned, span[jslog]');
+          const textElement = container.querySelector('.wiI7pd') || container.querySelector('.MyEned') || container.querySelector('span[jslog]');
           if (textElement) {
-            reviewText = textElement.textContent?.trim() || '';
+            reviewText = (textElement.textContent || '').trim();
           }
-          
-          // If no specific review text element, try to find the largest text block
           if (!reviewText) {
             const allSpans = Array.from(container.querySelectorAll('span'));
             for (const span of allSpans) {
-              const text = span.textContent?.trim() || '';
-              if (text.length > 30 && text.length < 2000 && !text.includes('star')) {
+              const text = (span.textContent || '').trim();
+              if (text.length > 30 && text.length < 2000 && !/star|étoile/i.test(text)) {
                 reviewText = text;
                 break;
               }
             }
           }
-          
-          // Extract time
+          reviewText = reviewText.replace(/\s*Plus\s*$/i, '').trim();
+
           let timeText = 'Récemment';
           const timeElement = container.querySelector('.rsqaWe, span[class*="date"]');
           if (timeElement) {
             timeText = timeElement.textContent?.trim() || 'Récemment';
           }
-          
-          // Extract profile photo
+
           let profilePhoto = '';
           const imgElement = container.querySelector('img');
           if (imgElement && imgElement.src && !imgElement.src.includes('maps_api_logo')) {
             profilePhoto = imgElement.src;
           }
-          
-          // Ensure we have a profile photo
           if (!profilePhoto) {
             profilePhoto = `https://ui-avatars.com/api/?name=${encodeURIComponent(authorName)}&background=023927&color=fff&size=128`;
           }
-          
-          // Only add if we have meaningful content
-          if ((authorName !== 'Anonymous' || reviewText) && index < 10) {
-            extractedReviews.push({
-              author_name: authorName,
-              rating: rating,
-              text: reviewText || 'Service exceptionnel!',
-              relative_time_description: timeText,
-              time: Date.now() - (index * 7 * 24 * 60 * 60 * 1000), // Spread over weeks
-              profile_photo_url: profilePhoto,
-              language: 'fr'
-            });
-          }
+
+          const key = `${authorName}|${reviewText}`.toLowerCase();
+          if (seen.has(key)) return;
+          if (!reviewText) return;
+
+          seen.add(key);
+          extractedReviews.push({
+            author_name: authorName,
+            rating: rating || 5,
+            text: reviewText,
+            relative_time_description: timeText,
+            time: Date.now() - (index * 7 * 24 * 60 * 60 * 1000),
+            profile_photo_url: profilePhoto,
+            language: 'fr'
+          });
         } catch (err) {
-          // Error extracting this review, skip it
+          // skip
         }
       });
-      
+
       return extractedReviews;
     });
     
@@ -412,27 +408,25 @@ module.exports = async (req, res) => {
         source: 'google_maps_scraped',
         message: 'Real Google Maps reviews (free Playwright scraping)'
       });
-    } else {
-      console.log('⚠️ No reviews scraped, using fallback');
-      const fallback = getFallbackReviews();
-      return res.json({
-        success: true,
-        count: fallback.length,
-        reviews: fallback,
-        source: 'fallback',
-        message: 'High-quality curated reviews (scraping returned no results)'
-      });
     }
+
+    console.log('⚠️ No reviews scraped');
+    return res.json({
+      success: false,
+      count: 0,
+      reviews: [],
+      source: 'google_maps_scraped',
+      message: 'No reviews scraped from Google'
+    });
     
   } catch (error) {
     console.error('❌ Error:', error.message);
-    const fallback = getFallbackReviews();
-    return res.json({
-      success: true,
-      count: fallback.length,
-      reviews: fallback,
-      source: 'fallback',
-      message: `Curated reviews (Error: ${error.message})`
+    return res.status(500).json({
+      success: false,
+      count: 0,
+      reviews: [],
+      source: 'error',
+      message: error.message
     });
   }
 };

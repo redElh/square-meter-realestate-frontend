@@ -253,6 +253,7 @@
     "testimonials": {
       "title": "Kundenstimmen",
       "subtitle": "Sie haben uns für ihre Immobilienprojekte vertraut",
+      "fullReviewLabel": "Vollständige Bewertung von {{name}}",
       "clients": {
         "aicha": {
           "name": "Aïcha B.",
@@ -266,7 +267,9 @@
           "name": "Thomas L.",
           "text": "Perfekt für unsere saisonale Vermietung. Schöne Immobilien und tadelloser Service. Wir werden auf jeden Fall wiederkommen."
         }
-      }
+      },
+      "seeAll": "Alle Bewertungen auf Google Maps ansehen",
+      "sharePrompt": "Hat Ihnen unser Service gefallen? Teilen Sie Ihre Bewertung auf Google."
     },
     "values": {
       "title": "Unsere Werte",

@@ -84,7 +84,7 @@ const Footer: React.FC = () => {
     },
     { 
       name: 'Google', 
-      href: 'https://squaremeter.ma', 
+      href: 'https://www.google.com/maps/place/M2+SQUARE+METER/@31.5092207,-9.7659351,17z/data=!3m1!4b1!4m6!3m5!1s0xdad9b09c6937a49:0xb55e19a0b2ea3c65!8m2!3d31.5092207!4d-9.7659351!16s%2Fg%2F11_154ptjb?hl=fr&entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D', 
       image: '/google.png',
       label: t('footer.social.google')
     }

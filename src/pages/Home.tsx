@@ -21,7 +21,9 @@ import { useCurrency } from '../hooks/useCurrency';
 import { useReviews } from '../contexts/ReviewsContext';
 import SEO from '../components/SEO/SEO';
 import ImageGalleryModal from '../components/ImageGalleryModal';
+import ReviewModal from '../components/ReviewModal';
 import ReviewForm from '../components/ReviewForm';
+import { GoogleReview } from '../services/googleReviewsService';
 
 const Home: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -45,6 +47,99 @@ const Home: React.FC = () => {
   const [galleryImages, setGalleryImages] = useState<string[]>([]);
   const [galleryTitle, setGalleryTitle] = useState('');
   const [galleryInitialIndex, setGalleryInitialIndex] = useState(0);
+
+  // Review modal state (hover on desktop, long press on touch devices)
+  const [activeReview, setActiveReview] = useState<GoogleReview | null>(null);
+  const reviewOpenTimerRef = useRef<number | null>(null);
+  const reviewCloseTimerRef = useRef<number | null>(null);
+  const longPressTimerRef = useRef<number | null>(null);
+  const longPressStartRef = useRef<{ x: number; y: number } | null>(null);
+  const reviewOpenedByTouchRef = useRef(false);
+
+  useEffect(() => {
+    return () => {
+      if (reviewOpenTimerRef.current) window.clearTimeout(reviewOpenTimerRef.current);
+      if (reviewCloseTimerRef.current) window.clearTimeout(reviewCloseTimerRef.current);
+      if (longPressTimerRef.current) window.clearTimeout(longPressTimerRef.current);
+    };
+  }, []);
+
+  const clearReviewOpenTimer = () => {
+    if (reviewOpenTimerRef.current) {
+      window.clearTimeout(reviewOpenTimerRef.current);
+      reviewOpenTimerRef.current = null;
+    }
+  };
+
+  const clearReviewCloseTimer = () => {
+    if (reviewCloseTimerRef.current) {
+      window.clearTimeout(reviewCloseTimerRef.current);
+      reviewCloseTimerRef.current = null;
+    }
+  };
+
+  const clearLongPressTimer = () => {
+    if (longPressTimerRef.current) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+    longPressStartRef.current = null;
+  };
+
+  const closeReviewModal = () => {
+    clearReviewOpenTimer();
+    clearReviewCloseTimer();
+    clearLongPressTimer();
+    reviewOpenedByTouchRef.current = false;
+    setActiveReview(null);
+  };
+
+  const openReviewFromTouch = (review: GoogleReview) => {
+    clearReviewOpenTimer();
+    clearReviewCloseTimer();
+    reviewOpenedByTouchRef.current = true;
+    setActiveReview(review);
+  };
+
+  const scheduleReviewOpen = (review: GoogleReview) => {
+    clearReviewCloseTimer();
+    if (activeReview === review) return;
+    clearReviewOpenTimer();
+    reviewOpenTimerRef.current = window.setTimeout(() => {
+      reviewOpenTimerRef.current = null;
+      reviewOpenedByTouchRef.current = false;
+      setActiveReview(review);
+    }, 280);
+  };
+
+  const scheduleReviewClose = () => {
+    clearReviewOpenTimer();
+    clearReviewCloseTimer();
+    reviewCloseTimerRef.current = window.setTimeout(() => {
+      reviewCloseTimerRef.current = null;
+      if (!reviewOpenedByTouchRef.current) setActiveReview(null);
+    }, 300);
+  };
+
+  const handleReviewTouchStart = (e: React.TouchEvent, review: GoogleReview) => {
+    clearReviewOpenTimer();
+    clearReviewCloseTimer();
+    clearLongPressTimer();
+    const touch = e.touches[0];
+    longPressStartRef.current = { x: touch.clientX, y: touch.clientY };
+    longPressTimerRef.current = window.setTimeout(() => {
+      longPressTimerRef.current = null;
+      openReviewFromTouch(review);
+    }, 500);
+  };
+
+  const handleReviewTouchMove = (e: React.TouchEvent) => {
+    if (!longPressStartRef.current) return;
+    const touch = e.touches[0];
+    const dx = touch.clientX - longPressStartRef.current.x;
+    const dy = touch.clientY - longPressStartRef.current.y;
+    if (Math.hypot(dx, dy) > 10) clearLongPressTimer();
+  };
 
   // Homepage hero images
   const heroImages = [
@@ -655,7 +750,26 @@ const Home: React.FC = () => {
               {googleReviews.slice(0, 6).map((review, index) => (
                 <div 
                   key={index}
-                  className="bg-white p-6 shadow-sm hover:shadow-md transition-shadow duration-300"
+                  tabIndex={0}
+                  role="button"
+                  aria-label={t('home.testimonials.fullReviewLabel', { name: review.author_name })}
+                  className="group bg-white p-6 shadow-sm hover:shadow-md transition-shadow duration-300 cursor-pointer select-none focus:outline-none focus:ring-2 focus:ring-[#023927]/30"
+                  style={{ WebkitTouchCallout: 'none' } as React.CSSProperties}
+                  onPointerEnter={(e) => { if (e.pointerType === 'mouse') scheduleReviewOpen(review); }}
+                  onPointerLeave={(e) => { if (e.pointerType === 'mouse') scheduleReviewClose(); }}
+                  onTouchStart={(e) => handleReviewTouchStart(e, review)}
+                  onTouchMove={handleReviewTouchMove}
+                  onTouchEnd={clearLongPressTimer}
+                  onTouchCancel={clearLongPressTimer}
+                  onContextMenu={(e) => e.preventDefault()}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      clearReviewCloseTimer();
+                      reviewOpenedByTouchRef.current = false;
+                      setActiveReview(review);
+                    }
+                  }}
                 >
                   {/* Author profile */}
                   <div className="flex items-center mb-4">
@@ -682,7 +796,7 @@ const Home: React.FC = () => {
                   </div>
                   
                   {/* Review text */}
-                  <p className="text-gray-600 italic mb-4 leading-relaxed text-base">
+                  <p className="text-gray-600 italic mb-4 leading-relaxed text-base line-clamp-4 break-words" dir="auto">
                     "{review.text}"
                   </p>
                   
@@ -702,12 +816,12 @@ const Home: React.FC = () => {
           {/* Google Maps Link */}
           <div className="text-center mt-12">
             <a 
-              href="https://www.google.com/maps/place/M%C2%B2+Square+Meter/@31.4938096,-9.7575766,17z/data=!4m8!3m7!1s0x6b0f78fc73018673:0x9f971ab9cce20129!8m2!3d31.4938051!4d-9.7550017!9m1!1b1!16s%2Fg%2F11wth7gqpg"
+              href="https://www.google.com/maps/place/M2+SQUARE+METER/@31.5092207,-9.7659351,17z/data=!3m1!4b1!4m6!3m5!1s0xdad9b09c6937a49:0xb55e19a0b2ea3c65!8m2!3d31.5092207!4d-9.7659351!16s%2Fg%2F11_154ptjb?hl=fr&entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center space-x-2 text-[#023927] hover:text-[#035937] font-medium transition-colors"
             >
-              <span>Voir tous les avis sur Google Maps</span>
+              <span>{t('home.testimonials.seeAll')}</span>
               <ArrowTopRightOnSquareIcon className="w-5 h-5" />
             </a>
           </div>
@@ -863,6 +977,18 @@ const Home: React.FC = () => {
         images={galleryImages}
         propertyTitle={galleryTitle}
         initialIndex={galleryInitialIndex}
+      />
+
+      {/* Full Review Modal */}
+      <ReviewModal
+        review={activeReview}
+        onClose={closeReviewModal}
+        onMouseEnter={clearReviewCloseTimer}
+        onMouseLeave={scheduleReviewClose}
+        backdropInteractive={reviewOpenedByTouchRef.current}
+        lockScroll={reviewOpenedByTouchRef.current}
+        closeLabel={t('common.close')}
+        dialogLabel={activeReview ? t('home.testimonials.fullReviewLabel', { name: activeReview.author_name }) : undefined}
       />
     </div>
   );
