@@ -47,14 +47,6 @@ const register = async (req, res) => {
       return res.status(409).json({ error: 'An account with this email already exists. Please go to login.' });
     }
 
-    const fullnameExists = await pool.query(
-      'SELECT id FROM users WHERE LOWER(first_name) = LOWER($1) AND LOWER(last_name) = LOWER($2)',
-      [firstName, lastName]
-    );
-    if (fullnameExists.rows.length > 0) {
-      return res.status(409).json({ error: 'An account with this fullname already exists. Please go to login.' });
-    }
-
     const salt = await bcrypt.genSalt(10);
     const password_hash = await bcrypt.hash(password, salt);
 
