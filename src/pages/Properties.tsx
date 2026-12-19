@@ -1017,14 +1017,14 @@ const heroRef = useRef<HTMLElement>(null);
         }`}
         style={filterBarStuck ? { top: stickyTop } : undefined}
       >
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-10 py-3 sm:py-4">
+        <div className="w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-10 py-3 sm:py-4">
           {/* Filter Controls Row */}
           <div
-            className={`flex flex-col sm:flex-row gap-3 sm:gap-3 lg:gap-4 items-stretch sm:items-end ${
+            className={`flex w-full min-w-0 flex-col sm:flex-row gap-3 sm:gap-3 lg:gap-4 items-stretch sm:items-end ${
               activeFiltersCount === 0 ? 'sm:justify-center' : ''
             }`}
           >
-            <div className="w-full sm:w-44 lg:w-52 flex-shrink-0">
+            <div className="w-full min-w-0 sm:w-44 lg:w-52 flex-shrink-0">
               <FilterDropdown
                 variant="hero"
                 rounded
@@ -1038,7 +1038,7 @@ const heroRef = useRef<HTMLElement>(null);
               />
             </div>
 
-            <div className="w-full sm:w-44 lg:w-52 flex-shrink-0">
+            <div className="w-full min-w-0 sm:w-44 lg:w-52 flex-shrink-0">
               <label
                 className={`flex items-center gap-1.5 text-[10px] sm:text-xs uppercase tracking-wider mb-1.5 font-inter pointer-events-none transition-colors duration-500 ${
                   filterBarStuck ? 'text-gray-500' : 'text-white/80'
@@ -1066,7 +1066,7 @@ const heroRef = useRef<HTMLElement>(null);
               </div>
             </div>
 
-            <div className="w-full sm:w-44 lg:w-52 flex-shrink-0">
+            <div className="w-full min-w-0 sm:w-44 lg:w-52 flex-shrink-0">
               <label
                 className={`flex items-center gap-1.5 text-[10px] sm:text-xs uppercase tracking-wider mb-1.5 font-inter pointer-events-none transition-colors duration-500 ${
                   filterBarStuck ? 'text-gray-500' : 'text-white/80'
@@ -1145,10 +1145,10 @@ const heroRef = useRef<HTMLElement>(null);
           </div>
 
           {/* More Filters Toggle & Action Buttons — mobile only */}
-          <div className="flex sm:hidden gap-3 items-stretch mt-3">
+          <div className="flex w-full min-w-0 sm:hidden gap-3 items-stretch mt-3">
             <button
               onClick={() => setShowMoreFilters(!showMoreFilters)}
-              className={`group relative flex-1 rounded-xl border-2 px-6 py-2.5 font-inter uppercase tracking-wider transition-all duration-500 overflow-hidden text-center text-sm ${
+              className={`group relative min-w-0 flex-1 rounded-xl border-2 px-3 py-2.5 font-inter uppercase tracking-wider leading-tight whitespace-normal transition-all duration-500 overflow-hidden text-center text-sm ${
                 filterBarStuck
                   ? 'border-[#023927] text-[#023927] hover:bg-[#023927] hover:text-white'
                   : 'border-white text-white'
