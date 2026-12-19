@@ -267,8 +267,8 @@ const Terms: React.FC = () => {
             </p>
             <div className="bg-white/10 backdrop-blur-sm p-6 border-2 border-white/30 w-full sm:inline-block sm:max-w-md mx-auto">
               <p className="text-sm text-white/70 mb-2">{t('terms.contactLegal')}</p>
-              <p className="text-sm sm:text-lg font-medium whitespace-nowrap">Essaouira@m2squaremeter.com</p>
-              <p className="text-base mt-2">+212 7 00 00 06 44</p>
+              <p className="text-sm sm:text-lg font-medium whitespace-nowrap">Essaouira@squaremeter.ma</p>
+              <p className="text-base mt-2">+212 6 10 89 55 55</p>
             </div>
           </div>
         </div>

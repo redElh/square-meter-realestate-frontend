@@ -26,7 +26,7 @@ Before deploying to Vercel, make sure to add these environment variables in your
 
 3. **CONTACT_EMAIL**
    - General contact form submissions (default)
-   - Value: `Essaouira@m2squaremeter.com`
+   - Value: `Essaouira@squaremeter.ma`
    - Used for: General inquiries, buy/sell/rent/estimation requests
 
 4. **CONTACT_EMAIL2**
@@ -48,8 +48,8 @@ The system automatically routes emails based on:
 | Careers Form | Any | CONTACT_EMAIL2 (direction@m2squaremeter.com) |
 | Contact Form | "visit" (Visite privée) | CONTACT_EMAIL3 (Squaremeter@apilead3.net) |
 | Contact Form | "info" (Demande d'information) | CONTACT_EMAIL3 (Squaremeter@apilead3.net) |
-| Contact Form | All other subjects | CONTACT_EMAIL (Essaouira@m2squaremeter.com) |
-| Property Inquiry | Any | CONTACT_EMAIL (Essaouira@m2squaremeter.com) |
+| Contact Form | All other subjects | CONTACT_EMAIL (Essaouira@squaremeter.ma) |
+| Property Inquiry | Any | CONTACT_EMAIL (Essaouira@squaremeter.ma) |
 
 ## How to Add Environment Variables in Vercel
 

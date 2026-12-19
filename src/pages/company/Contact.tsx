@@ -139,7 +139,7 @@ const Contact: React.FC = () => {
       title: t('contact.contactMethods.email.title'),
       details: t('contact.contactMethods.email.details'),
       description: t('contact.contactMethods.email.description'),
-      action: 'mailto:Essaouira@m2squaremeter.com'
+      action: 'mailto:Essaouira@squaremeter.ma'
     },
     {
       icon: PhoneIcon,

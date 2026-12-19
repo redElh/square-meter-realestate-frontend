@@ -281,13 +281,13 @@
       "subtitle": "We welcome you to our prestigious space",
       "agency": "Our Agency",
       "address": "Address",
-      "addressValue": "461 lotissement Argana, Technopark bureau 017, 44000 Essaouira",
+      "addressValue": "Av. Al Moukaouama, Essaouira 44000",
       "hours": "Hours",
-      "hoursValue": "Mon - Fri: 9:30AM - 8PM | Sat: 10AM - 5PM",
+      "hoursValue": "Mon - Fri: 9:30AM - 7PM | Sat: 10AM - 4PM",
       "email": "Email",
-      "emailValue": "Essaouira@m2squaremeter.com",
+      "emailValue": "Essaouira@squaremeter.ma",
       "phone": "Phone",
-      "phoneValue": "+212 7 00 00 06 44",
+      "phoneValue": "+212 6 10 89 55 55",
       "brandTitle": "SQUARE METER",
       "tagline": "Your partner in exceptional real estate",
       "ctaButton": "Schedule an Appointment"
@@ -741,7 +741,7 @@
     "assistanceMultilingualDesc": "24/7 in your preferred language — chat or call",
     "assistanceRatesTitle": "Real-time exchange rates",
     "assistanceRatesDesc": "Live market conversion across all listings",
-    "assistanceConcierge": "Concierge • Essaouira • +212 7 00 00 06 44",
+    "assistanceConcierge": "Concierge • Essaouira • +212 6 10 89 55 55",
     "summaryTitle": "Your selection",
     "summarySubtitle": "Review before applying",
     "summaryLanguage": "Language",
@@ -816,17 +816,17 @@
       "title": "Our Contact Details",
       "email": {
         "title": "Email",
-        "details": "Essaouira@m2squaremeter.com",
+        "details": "Essaouira@squaremeter.ma",
         "description": "Response within 24h"
       },
       "phone": {
         "title": "Phone",
         "details": "+212 6 10 89 55 55",
-        "description": "Mon - Fri, 9:30am - 8pm | Sat, 10am - 5pm"
+        "description": "Mon - Fri, 9:30am - 7pm | Sat, 10am - 4pm"
       },
       "office": {
         "title": "Office",
-        "details": "461 lotissement Argana, Technopark bureau 017, 44000 Essaouira",
+        "details": "Av. Al Moukaouama, Essaouira 44000",
         "description": "By appointment"
       }
     },
@@ -1237,10 +1237,10 @@
       "contact": "Contact"
     },
     "contactInfo": {
-      "address": "461 lotissement Argana, Technopark bureau 017",
-      "city": "44000 Essaouira, Morocco",
-      "phone": "+212 7 00 00 06 44",
-      "email": "Essaouira@m2squaremeter.com"
+      "address": "Av. Al Moukaouama, Essaouira 44000",
+      "city": "Morocco",
+      "phone": "+212 6 10 89 55 55",
+      "email": "Essaouira@squaremeter.ma"
     },
     "newsletter": {
       "title": "EXCLUSIVE NEWSLETTER",

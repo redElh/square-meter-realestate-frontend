@@ -259,12 +259,12 @@ const Privacy: React.FC = () => {
               <div className="text-center">
                 <EnvelopeIcon className="w-8 h-8 mx-auto mb-3 text-white/80" />
                 <div className="text-sm text-white/70 mb-1">{t('privacy.contact.email')}</div>
-                <div className="text-base font-medium">Essaouira@m2squaremeter.com</div>
+                <div className="text-base font-medium">Essaouira@squaremeter.ma</div>
               </div>
               <div className="text-center">
                 <PhoneIcon className="w-8 h-8 mx-auto mb-3 text-white/80" />
                 <div className="text-sm text-white/70 mb-1">{t('privacy.contact.phone')}</div>
-                <div className="text-base font-medium">+212 7 00 00 06 44</div>
+                <div className="text-base font-medium">+212 6 10 89 55 55</div>
               </div>
             </div>
 

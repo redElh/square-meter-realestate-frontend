@@ -69,7 +69,7 @@ async function handler(req, res) {
     }
 
     // Prepare email data
-    const CONTACT_EMAIL = process.env.CONTACT_EMAIL || 'contact@squaremeter.com';
+    const CONTACT_EMAIL = process.env.CONTACT_EMAIL || 'Essaouira@squaremeter.ma';
     const CONTACT_EMAIL2 = process.env.CONTACT_EMAIL2 || 'contact@squaremeter.com';
     const CONTACT_EMAIL3 = process.env.CONTACT_EMAIL3 || 'contact@squaremeter.com';
     
@@ -416,8 +416,8 @@ function formatEmailAsHtml(content, formData) {
   </div>
   <div class="footer">
     <p>Square Meter - Excellence Immobilière</p>
-    <p>461 lotissement Argana, Technopark bureau 017, 44000 Essaouira</p>
-    <p>+212 7 00 00 06 44 | Essaouira@m2squaremeter.com</p>
+    <p>Av. Al Moukaouama, Essaouira 44000</p>
+    <p>+212 6 10 89 55 55 | Essaouira@squaremeter.ma</p>
   </div>
 </body>
 </html>
