@@ -66,6 +66,7 @@
     "test": "craco test",
     "eject": "react-scripts eject",
     "lint": "eslint \"src/**/*.{js,jsx,ts,tsx}\"",
+    "update:reviews": "node ./scripts/update_reviews_cache.js",
     "backend": "node src/backend/index.js",
     "dev": "concurrently \"node src/backend/index.js\" \"react-scripts start\""
   },

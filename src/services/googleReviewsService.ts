@@ -17,7 +17,10 @@ export interface ReviewsResponse {
   success: boolean;
   count: number;
   reviews: GoogleReview[];
-  source: 'google_maps_scraped' | 'fallback';
+  source: 'google_maps_scraped' | 'google_maps_cached' | 'fallback';
+  cached?: boolean;
+  stale?: boolean;
+  scrapedAt?: string | null;
   message?: string;
 }
 

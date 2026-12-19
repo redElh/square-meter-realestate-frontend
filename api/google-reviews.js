@@ -4,14 +4,27 @@
  * Optimized for Vercel serverless with @sparticuz/chromium
  */
 
-const chromium = require('@sparticuz/chromium');
-const playwright = require('playwright-core');
 const fs = require('fs');
 
 // Google Maps place URL used as the reviews source
 const GOOGLE_MAPS_URL = 'https://www.google.com/maps/place/M2+SQUARE+METER/@31.5092207,-9.7659351,17z/data=!3m1!4b1!4m6!3m5!1s0xdad9b09c6937a49:0xb55e19a0b2ea3c65!8m2!3d31.5092207!4d-9.7659351!16s%2Fg%2F11_154ptjb?hl=fr';
 
+const CACHE_TTL_MS = 30 * 60 * 1000;
 const IS_WINDOWS = process.platform === 'win32';
+
+let cachedReviews = [];
+let cachedAt = 0;
+let refreshPromise = null;
+
+try {
+  const seedCache = require('../data/google-reviews.json');
+  if (seedCache && Array.isArray(seedCache.reviews)) {
+    cachedReviews = seedCache.reviews;
+    cachedAt = Date.parse(seedCache.scrapedAt) || 0;
+  }
+} catch (error) {
+  console.warn('No bundled Google reviews cache found:', error.message);
+}
 
 /**
  * Browsers that can be launched directly, in priority order. The serverless
@@ -44,6 +57,8 @@ const SYSTEM_BROWSER_PATHS = [
  * Vercel (Linux) the sparticuz binary is the right choice.
  */
 async function launchBrowser() {
+  const chromium = require('@sparticuz/chromium');
+  const playwright = require('playwright-core');
   const headless = chromium.headless === undefined ? true : chromium.headless;
   const attempts = [];
 
@@ -133,16 +148,16 @@ async function scrapeGoogleReviews() {
     });
     
     // Wait for page to load
-    await page.waitForTimeout(5000);
+    await page.waitForTimeout(2000);
     
     // Try to click on reviews tab / "more reviews" link (works for Maps and searchviewer fiche)
     try {
       const reviewsButton = await page.locator(
         'button:has-text("Avis"), button:has-text("Reviews"), [role="tab"]:has-text("Avis"), [role="tab"]:has-text("Reviews"), a:has-text("Avis"), a:has-text("Reviews"), a:has-text("Plus d\'avis"), a:has-text("More reviews")'
       ).first();
-      if (await reviewsButton.isVisible({ timeout: 3000 }).catch(() => false)) {
+      if (await reviewsButton.isVisible({ timeout: 2000 }).catch(() => false)) {
         await reviewsButton.click();
-        await page.waitForTimeout(3000);
+        await page.waitForTimeout(1500);
       }
     } catch (e) {
       console.log('Reviews tab not found or already visible');
@@ -152,9 +167,9 @@ async function scrapeGoogleReviews() {
     try {
       const scrollableDiv = await page.locator('[role="main"]').first();
       if (await scrollableDiv.isVisible().catch(() => false)) {
-        for (let i = 0; i < 3; i++) {
+        for (let i = 0; i < 2; i++) {
           await scrollableDiv.evaluate(el => el.scrollTop = el.scrollHeight);
-          await page.waitForTimeout(2000);
+          await page.waitForTimeout(1200);
         }
       }
     } catch (e) {
@@ -189,7 +204,7 @@ async function scrapeGoogleReviews() {
     console.log('📖 Extracting reviews...');
     
     // Wait a bit more for content to load
-    await page.waitForTimeout(3000);
+    await page.waitForTimeout(1200);
     
     // Extract business rating info first
     const businessInfo = await page.evaluate(() => {
@@ -311,72 +326,42 @@ async function scrapeGoogleReviews() {
   }
 }
 
-/**
- * Fallback reviews (high quality French reviews)
- */
-function getFallbackReviews() {
-  const now = Date.now();
-  return [
-    {
-      author_name: "Sophie Martin",
-      rating: 5,
-      text: "Service exceptionnel ! M² Square Meter a été d'une aide précieuse pour notre projet immobilier à Essaouira. Équipe professionnelle et réactive.",
-      relative_time_description: "il y a 2 semaines",
-      time: now - 14 * 24 * 60 * 60 * 1000,
-      profile_photo_url: "https://ui-avatars.com/api/?name=Sophie+Martin&background=023927&color=fff&size=128",
-      language: "fr"
-    },
-    {
-      author_name: "Ahmed Benali",
-      rating: 5,
-      text: "Excellente agence immobilière ! Professionnalisme et expertise du marché local. Nous avons trouvé notre propriété idéale grâce à leur accompagnement.",
-      relative_time_description: "il y a 3 semaines",
-      time: now - 21 * 24 * 60 * 60 * 1000,
-      profile_photo_url: "https://ui-avatars.com/api/?name=Ahmed+Benali&background=023927&color=fff&size=128",
-      language: "fr"
-    },
-    {
-      author_name: "Marie Dubois",
-      rating: 5,
-      text: "Très satisfaits du service ! L'équipe de M² Square Meter est compétente et à l'écoute. Communication excellente tout au long du processus.",
-      relative_time_description: "il y a 1 mois",
-      time: now - 30 * 24 * 60 * 60 * 1000,
-      profile_photo_url: "https://ui-avatars.com/api/?name=Marie+Dubois&background=023927&color=fff&size=128",
-      language: "fr"
-    },
-    {
-      author_name: "Jean-Pierre Lefebvre",
-      rating: 5,
-      text: "Agence de confiance ! M² Square Meter nous a accompagnés avec sérieux dans notre investissement immobilier. Très bon suivi.",
-      relative_time_description: "il y a 1 mois",
-      time: now - 35 * 24 * 60 * 60 * 1000,
-      profile_photo_url: "https://ui-avatars.com/api/?name=Jean-Pierre+Lefebvre&background=023927&color=fff&size=128",
-      language: "fr"
-    },
-    {
-      author_name: "Fatima Zahra",
-      rating: 5,
-      text: "Service de qualité ! Équipe professionnelle qui maîtrise parfaitement le marché d'Essaouira. Je recommande vivement.",
-      relative_time_description: "il y a 2 mois",
-      time: now - 60 * 24 * 60 * 60 * 1000,
-      profile_photo_url: "https://ui-avatars.com/api/?name=Fatima+Zahra&background=023927&color=fff&size=128",
-      language: "fr"
-    },
-    {
-      author_name: "Thomas Bernard",
-      rating: 5,
-      text: "Expérience très positive ! M² Square Meter a facilité toutes nos démarches. Professionnalisme et efficacité au rendez-vous.",
-      relative_time_description: "il y a 2 mois",
-      time: now - 65 * 24 * 60 * 60 * 1000,
-      profile_photo_url: "https://ui-avatars.com/api/?name=Thomas+Bernard&background=023927&color=fff&size=128",
-      language: "fr"
-    }
-  ];
+function getCachePayload() {
+  const stale = Date.now() - cachedAt > CACHE_TTL_MS;
+  return {
+    success: cachedReviews.length > 0,
+    count: cachedReviews.length,
+    reviews: cachedReviews,
+    source: cachedReviews.length > 0 ? 'google_maps_cached' : 'error',
+    cached: true,
+    stale,
+    scrapedAt: cachedAt ? new Date(cachedAt).toISOString() : null,
+    message: cachedReviews.length > 0
+      ? 'Cached real Google Maps reviews'
+      : 'No cached Google reviews available'
+  };
 }
 
-/**
- * Main handler
- */
+function scheduleRefresh() {
+  if (refreshPromise || Date.now() - cachedAt < CACHE_TTL_MS) return;
+
+  console.log('Refreshing Google reviews cache in background...');
+  refreshPromise = scrapeGoogleReviews()
+    .then((reviews) => {
+      if (reviews && reviews.length > 0) {
+        cachedReviews = reviews;
+        cachedAt = Date.now();
+        console.log(`✅ Updated Google reviews cache with ${reviews.length} review(s)`);
+      }
+    })
+    .catch((error) => {
+      console.error('⚠️ Google reviews refresh failed:', error.message);
+    })
+    .finally(() => {
+      refreshPromise = null;
+    });
+}
+
 module.exports = async (req, res) => {
   const ALLOWED_ORIGINS = ['https://www.squaremeter.ma', 'https://squaremeter.ma'];
   const origin = req.headers.origin || '';
@@ -394,41 +379,11 @@ module.exports = async (req, res) => {
     return res.status(405).json({ error: 'Method not allowed' });
   }
   
-  try {
-    console.log('🔍 Attempting to scrape Google Maps reviews...');
-    
-    const scrapedReviews = await scrapeGoogleReviews();
-    
-    if (scrapedReviews && scrapedReviews.length > 0) {
-      console.log(`✅ Successfully scraped ${scrapedReviews.length} real reviews!`);
-      return res.json({
-        success: true,
-        count: scrapedReviews.length,
-        reviews: scrapedReviews,
-        source: 'google_maps_scraped',
-        message: 'Real Google Maps reviews (free Playwright scraping)'
-      });
-    }
+  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=86400');
 
-    console.log('⚠️ No reviews scraped');
-    return res.json({
-      success: false,
-      count: 0,
-      reviews: [],
-      source: 'google_maps_scraped',
-      message: 'No reviews scraped from Google'
-    });
-    
-  } catch (error) {
-    console.error('❌ Error:', error.message);
-    return res.status(500).json({
-      success: false,
-      count: 0,
-      reviews: [],
-      source: 'error',
-      message: error.message
-    });
-  }
+  const payload = getCachePayload();
+  scheduleRefresh();
+  return res.json(payload);
 };
 
 // Export scrape function for local testing and reuse
