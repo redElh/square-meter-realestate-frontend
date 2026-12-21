@@ -266,21 +266,23 @@ const PropertyListingCard: React.FC<PropertyListingCardProps> = ({
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
       >
-        <div
-          className={`absolute inset-0 flex will-change-transform ${
-            dragDx || snapping ? '' : 'transition-transform ease-[cubic-bezier(0.22,1,0.36,1)]'
-          }`}
-          style={trackStyle}
-        >
-          {track.map((img, i) => (
-            <img
-              key={`${img}-${i}`}
-              src={img}
-              alt={`${property.title} — ${i + 1}`}
-              loading="lazy"
-              className="w-full h-full shrink-0 object-cover"
-            />
-          ))}
+        <div className="absolute inset-0 transition-transform duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]">
+          <div
+            className={`absolute inset-0 flex will-change-transform ${
+              dragDx || snapping ? '' : 'transition-transform ease-[cubic-bezier(0.22,1,0.36,1)]'
+            }`}
+            style={trackStyle}
+          >
+            {track.map((img, i) => (
+              <img
+                key={`${img}-${i}`}
+                src={img}
+                alt={`${property.title} — ${i + 1}`}
+                loading="lazy"
+                className="w-full h-full shrink-0 object-cover"
+              />
+            ))}
+          </div>
         </div>
 
         <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/5 to-transparent"></div>
