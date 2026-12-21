@@ -419,11 +419,9 @@ const ReservationCalendar: React.FC<ReservationCalendarProps> = ({ propertyId, p
       } else {
         setReservedError(null);
       }
-      console.log(`[ReservationCalendar] fetching reservedDates for property ${propertyId}`);
       return getReservedDates(propertyId, { force: opts?.force })
-        .then((dates) => {
-          console.log(`[ReservationCalendar] fetched ${dates.length} dates for ${propertyId}:`, dates);
-          setReservedDates(dates);
+        .then((crmDates) => {
+          setReservedDates(crmDates);
           setReservedLoading(false);
         })
         .catch((err: any) => {

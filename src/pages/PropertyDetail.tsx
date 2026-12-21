@@ -190,23 +190,28 @@ const PropertyDetail: React.FC = () => {
 
   const handleReserve = (range: DateRange | undefined, guests: number) => {
     if (!range?.from || !range?.to || !property) return;
-    
-    const startDate = format(range.from, 'yyyy-MM-dd');
-    const endDate = format(range.to, 'yyyy-MM-dd');
-    const nights = Math.max(1, differenceInCalendarDays(range.to, range.from));
-    const totalPrice = nights * (property.price || 0);
-    
-    // Show success notification
-    setReservationSaved(true);
-    
-    // Track the interaction
     trackClick();
 
-    // Redirect after a short delay to let the user see the notification
+    const nights = Math.max(1, differenceInCalendarDays(range.to, range.from));
+    const total = Math.round(nights * (property.price || 0));
+
+    const params = new URLSearchParams({
+      type: 'reservation',
+      property: String(property.id),
+      propertyTitle: property.title || '',
+      startDate: format(range.from, 'yyyy-MM-dd'),
+      endDate: format(range.to, 'yyyy-MM-dd'),
+      guests: String(guests),
+      reservationNights: String(nights),
+      reservationTotal: String(total),
+      pricePerNight: String(Math.round(property.price || 0)),
+      priceCurrency: property.currency || 'EUR',
+    });
+
+    setReservationSaved(true);
     setTimeout(() => {
-      const titleParam = encodeURIComponent(property.title || '');
-      navigate(`/contact?type=reservation&property=${property.reference || property.id}&propertyTitle=${titleParam}&startDate=${startDate}&endDate=${endDate}&guests=${guests}&reservationNights=${nights}&pricePerNight=${property.price || 0}&reservationTotal=${totalPrice}&priceCurrency=${encodeURIComponent(property.currency || 'EUR')}`);
-    }, 1500);
+      navigate(`/contact?${params.toString()}`);
+    }, 800);
   };
 
   if (loading) {
