@@ -923,18 +923,18 @@ const heroRef = useRef<HTMLElement>(null);
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder={t('properties.search.placeholder')}
-        className="peer w-full pl-10 pr-10 py-2.5 sm:py-3 border border-gray-100 bg-gray-50/60 hover:bg-white focus:bg-white text-gray-900 text-[13px] sm:text-sm placeholder-gray-400 focus:outline-none focus:border-[#023927]/20 focus:shadow-[0_8px_24px_rgba(2,57,39,0.06)] transition-all duration-300"
+        className="peer w-full pl-10 pr-10 py-2.5 sm:py-3 lg:pl-12 lg:pr-12 lg:py-4 border border-gray-100 lg:border-2 lg:border-[#023927]/15 bg-gray-50/60 lg:bg-white hover:bg-white focus:bg-white text-gray-900 text-[13px] sm:text-sm lg:text-base 2xl:text-[17px] placeholder-gray-400 lg:placeholder-gray-500 focus:outline-none focus:border-[#023927]/20 lg:focus:border-[#023927]/40 focus:shadow-[0_8px_24px_rgba(2,57,39,0.06)] lg:shadow-[0_2px_10px_rgba(2,57,39,0.05)] lg:focus:shadow-[0_10px_30px_rgba(2,57,39,0.12)] transition-all duration-300"
         style={{ borderRadius: '0' }}
       />
-      <MagnifyingGlassIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 group-focus-within:text-[#023927]/60 transition-colors pointer-events-none" />
+      <MagnifyingGlassIcon className="absolute left-3.5 lg:left-4 top-1/2 -translate-y-1/2 w-4 h-4 lg:w-5 lg:h-5 text-gray-400 group-focus-within:text-[#023927]/60 transition-colors pointer-events-none" />
       {query && (
         <button
           type="button"
           onClick={() => setQuery('')}
           aria-label={t('common.clear', { defaultValue: 'Clear' })}
-          className="absolute right-3 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-400 hover:text-gray-700 transition-all duration-200"
+          className="absolute right-3 lg:right-4 top-1/2 -translate-y-1/2 w-7 h-7 lg:w-8 lg:h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-400 hover:text-gray-700 transition-all duration-200"
         >
-          <XMarkIcon className="w-3.5 h-3.5" />
+          <XMarkIcon className="w-3.5 h-3.5 lg:w-4 lg:h-4" />
         </button>
       )}
     </div>
@@ -1220,7 +1220,7 @@ const heroRef = useRef<HTMLElement>(null);
             <>
               <div className="relative bg-white border border-gray-100 overflow-hidden mb-6 sm:mb-10 group/header hover:border-gray-200 hover:shadow-[0_12px_40px_rgba(0,0,0,0.06)] transition-all duration-700">
                 <div className="h-px w-full bg-gradient-to-r from-transparent via-[#C8A97E]/25 to-transparent opacity-0 group-hover/header:opacity-100 transition-opacity duration-700"></div>
-                <div className="px-4 sm:px-6 lg:px-7 py-5 sm:py-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-5">
+                <div className="px-4 sm:px-6 lg:px-7 py-5 sm:py-6 flex flex-col xl:flex-row xl:items-center justify-between gap-4 sm:gap-5">
                   {/* Left — editorial count */}
                   <div className="flex gap-3 sm:gap-4 min-w-0 shrink-0">
                     <div className="hidden sm:block w-px self-stretch bg-gradient-to-b from-[#C8A97E] via-[#C8A97E]/30 to-transparent shrink-0"></div>
@@ -1239,11 +1239,11 @@ const heroRef = useRef<HTMLElement>(null);
                     </div>
                   </div>
                   {/* Center — search */}
-                  <div className="flex-1 w-full lg:max-w-[420px] lg:mx-6">
+                  <div className="flex-1 w-full min-w-0 xl:max-w-[620px] 2xl:max-w-[760px] xl:mx-6">
                     {searchInput}
                   </div>
                   {/* Right — sort */}
-                  <div className="flex items-center justify-between sm:justify-end gap-3 sm:gap-4 shrink-0 border-t lg:border-t-0 border-gray-100 pt-3 sm:pt-4 lg:pt-0">
+                  <div className="flex items-center justify-between sm:justify-end gap-3 sm:gap-4 shrink-0 border-t xl:border-t-0 border-gray-100 pt-3 sm:pt-4 xl:pt-0">
                     <span className="text-[10px] sm:text-[11px] tracking-[0.18em] uppercase font-semibold text-gray-400 whitespace-nowrap hidden sm:inline">{t('properties.listing.sortBy')}</span>
                     <span className="text-[10px] tracking-[0.16em] uppercase font-semibold text-gray-400 sm:hidden">{t('properties.listing.sortByShort')}</span>
                     <span className="hidden sm:block w-px h-4 bg-gray-200"></span>
