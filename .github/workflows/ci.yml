@@ -55,11 +55,11 @@ jobs:
       - name: Deploy to Vercel
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: team_qQTO6kTrIF2TlqifmMpYYAy2
+          VERCEL_ORG_ID: team_nWB19vk2SaBqZkwJmAjBpvsT
           VERCEL_PROJECT_ID: prj_BLXAmRAullhhRxPNSnpOrVonohn1
         run: |
           rm -rf .vercel
-          npx --yes vercel@39.2.0 link --yes --project=square-meter-realestate-frontend --scope=team_qQTO6kTrIF2TlqifmMpYYAy2 --token="$VERCEL_TOKEN"
+          npx --yes vercel@39.2.0 link --yes --project=square-meter-realestate-frontend --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN" || npx --yes vercel@39.2.0 link --yes --project=square-meter-realestate-frontend --token="$VERCEL_TOKEN"
           npx --yes vercel@39.2.0 pull --yes --environment=production --token="$VERCEL_TOKEN"
           npx --yes vercel@39.2.0 deploy --prod --yes --token="$VERCEL_TOKEN"
       - name: Smoke test
