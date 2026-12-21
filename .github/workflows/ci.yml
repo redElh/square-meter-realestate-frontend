@@ -58,6 +58,8 @@ jobs:
           VERCEL_ORG_ID: team_qQTO6kTrIF2TlqifmMpYYAy2
           VERCEL_PROJECT_ID: prj_BLXAmRAullhhRxPNSnpOrVonohn1
         run: |
+          rm -rf .vercel
+          npx --yes vercel@39.2.0 link --yes --project=square-meter-realestate-frontend --scope=team_qQTO6kTrIF2TlqifmMpYYAy2 --token="$VERCEL_TOKEN"
           npx --yes vercel@39.2.0 pull --yes --environment=production --token="$VERCEL_TOKEN"
           npx --yes vercel@39.2.0 deploy --prod --yes --token="$VERCEL_TOKEN"
       - name: Smoke test
