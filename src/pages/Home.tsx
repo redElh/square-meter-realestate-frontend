@@ -144,11 +144,10 @@ const Home: React.FC = () => {
   // Homepage hero images
   const heroImages = [
     '/photo-11.jpeg',
-    '/photo-12.jpeg',
-    '/photo-7.jpeg',
-    '/photo-8.jpeg',
-    '/photo-9.jpeg',
-    '/photo-10.jpeg'
+    '/Homepage%20photos/Picture-86704248-1-watermark.jpg',
+    '/Homepage%20photos/Picture-86704248-42-watermark.jpg',
+    '/Homepage%20photos/Picture-87256796-1-watermark%20%281%29.jpg',
+    '/Homepage%20photos/Picture-87256796-5-watermark.jpg'
   ];
 
   // Homepage hero carousel auto-play

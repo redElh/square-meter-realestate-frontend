@@ -25,34 +25,24 @@ const Services: React.FC = () => {
   // Hero slides for services
   const heroSlides = [
     {
-      image: "/photo-1.jfif",
+      image: "/Services%20photos/Picture-86704248-2-watermark.jpg",
       title: t('services.hero.slide1'),
       subtitle: t('services.hero.subtitle1')
     },
     {
-      image: "/photo-2.jfif",
+      image: "/Services%20photos/Picture-86879246-2-watermark.jpg",
       title: t('services.hero.slide2'),
       subtitle: t('services.hero.subtitle2')
     },
     {
-      image: "/photo-3.jfif",
+      image: "/Services%20photos/Picture-87256796-1-watermark.jpg",
       title: t('services.hero.slide3'),
       subtitle: t('services.hero.subtitle3')
     },
     {
-      image: "/photo-4.jfif",
-      title: t('services.hero.slide1'),
-      subtitle: t('services.hero.subtitle1')
-    },
-    {
-      image: "/photo-5.jfif",
-      title: t('services.hero.slide2'),
-      subtitle: t('services.hero.subtitle2')
-    },
-    {
-      image: "/photo-6.jfif",
-      title: t('services.hero.slide3'),
-      subtitle: t('services.hero.subtitle3')
+      image: "/Services%20photos/Picture-87435087-1-watermark.jpg",
+      title: t('services.hero.slide4'),
+      subtitle: t('services.hero.subtitle4')
     }
   ];
 
