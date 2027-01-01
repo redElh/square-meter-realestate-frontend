@@ -420,7 +420,7 @@ const Header: React.FC = () => {
 
       {/* Spacer to offset the fixed header on non-hero pages */}
       {(() => {
-        const heroRoots = ['/', '/properties', '/owners', '/services', '/mag'];
+        const heroRoots = ['/', '/properties', '/owners', '/services'];
         const isHero = heroRoots.some(
           (p) => location.pathname === p || location.pathname.startsWith(p + '/')
         );
