@@ -20,40 +20,17 @@ import {
   BookmarkIcon as BookmarkIconSolid,
   FireIcon as FireIconSolid,
 } from '@heroicons/react/24/solid';
-import { fetchViewCounts, getViewCount, formatViewCount } from '../../utils/articleViews';
+import { fetchViewCounts, subscribeToViewCounts, getViewCount, formatViewCount, articleViewKey } from '../../utils/articleViews';
 import { getReadingTime } from '../../utils/readingTime';
 import ShareButton from '../../components/ShareButton';
 
-// ─── WordPress API ────────────────────────────────────────────────────────────
-// Development: use local proxy (/setupProxy.js)
-// Production: use Vercel serverless function to solve anti-bot challenge
-const isProduction = process.env.NODE_ENV === 'production';
-
-// Helper to build WordPress API URLs
-const wpUrl = (path: string) => {
-  if (isProduction) {
-    // Vercel serverless function: /api/wordpress?path=/posts
-    return `/api/wordpress?path=${encodeURIComponent(path)}`;
-  }
-  // Development proxy: /wp-api/posts
-  return `/wp-api${path}`;
-};
-
-interface WPPost {
-  id: number;
-  date: string;
-  slug: string;
-  title: { rendered: string };
-  excerpt: { rendered: string };
-  content: { rendered: string };
-  author: number;
-  featured_media: number;
-  categories: number[];
-  _embedded?: {
-    'wp:featuredmedia'?: Array<{ source_url: string }>;
-    author?: Array<{ name: string; avatar_urls: { '96': string } }>;
-    'wp:term'?: Array<Array<{ id: number; name: string; slug: string }>>;
-  };
+import blogArticlesSnapshot from '../../data/blog-articles.snapshot.json';
+import blogCategoriesSnapshot from '../../data/blog-categories.snapshot.json';
+function resolveBlogImageUrl(imageUrl?: string | null): string {
+  const value = (imageUrl || '').trim();
+  if (!value) return '';
+  if (/^https?:\/\//i.test(value)) return value;
+  return 'https://api.squaremeter.ma' + (value.startsWith('/') ? '' : '/') + value;
 }
 
 interface WPCategory {
@@ -83,12 +60,6 @@ interface Article {
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-const stripHtml = (html: string): string => {
-  const tmp = document.createElement('div');
-  tmp.innerHTML = html;
-  return (tmp.textContent || tmp.innerText || '').trim();
-};
-
 const formatDate = (iso: string, locale: string = 'fr-FR'): string => {
   // Map i18n language codes to date locale codes
   const localeMap: { [key: string]: string } = {
@@ -200,73 +171,53 @@ const Mag: React.FC = () => {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Fetch WordPress data
+  // Load articles from local snapshot (WordPress connection removed)
   useEffect(() => {
-    let cancelled = false;
-    const fetchData = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-        const [postsRes, catsRes] = await Promise.all([
-          fetch(wpUrl('/posts?_embed&per_page=20')),
-          fetch(wpUrl('/categories?per_page=50')),
-        ]);
+    try {
+      setLoading(true);
+      setError(null);
+      const listRes: any = blogArticlesSnapshot as any;
+      const cats: any[] = ((blogCategoriesSnapshot as any).categories || []);
+      const filteredCats = (cats || []).filter((c: any) => c.name && c.count > 0);
+      setWpCategories(filteredCats.map((c: any, i: number) => ({
+        id: i + 1,
+        name: c.name,
+        slug: c.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `cat-${i + 1}`,
+        count: c.count,
+      })));
 
-        // If either response is not JSON (e.g. WordPress is unavailable and returns HTML),
-        // silently show an empty magazine instead of crashing.
-        const postsContentType = postsRes.headers.get('content-type') ?? '';
-        const catsContentType  = catsRes.headers.get('content-type') ?? '';
-        if (!postsContentType.includes('application/json') || !catsContentType.includes('application/json')) {
-          throw new Error('WordPress API unreachable (proxy returned non-JSON)');
-        }
+      const mapped: Article[] = ((listRes.articles || []) as any[]).map((post: any, idx: number) => {
+        const slug = post.slug || String(post.id);
+        const categoryName = post.category || 'Article';
+        const categorySlug = categoryName.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'article';
+        const rawDate = post.publishedAt || post.createdAt || new Date().toISOString();
+        return {
+          id: post.id,
+          wpSlug: slug,
+          title: (post.title || '').trim(),
+          excerpt: (post.excerpt || '').trim(),
+          categoryId: idx + 1,
+          categorySlug,
+          categoryName,
+          image: resolveBlogImageUrl(post.imageUrl) || FALLBACK_IMG,
+          readTime: getReadingTime(post.content || post.excerpt || '', 'fr'),
+          date: formatDate(rawDate, 'fr'),
+          dateRaw: rawDate,
+          featured: idx === 0,
+          trending: idx >= 1 && idx <= 3,
+          author: post.authorName || 'Square Meter',
+          authorImage: '',
+          sourceRef: post.sourceRef ?? null,
+        };
+      });
 
-        if (!postsRes.ok) throw new Error(`Posts fetch failed (${postsRes.status})`);
-        if (!catsRes.ok)  throw new Error(`Categories fetch failed (${catsRes.status})`);
-        const wpPosts: WPPost[]     = await postsRes.json();
-        const cats:    WPCategory[] = await catsRes.json();
-        if (cancelled) return;
-
-        const filteredCats = cats.filter((c) => c.slug !== 'uncategorized' && c.count > 0);
-        setWpCategories(filteredCats);
-
-        const catMap: Record<number, { name: string; slug: string }> = {};
-        cats.forEach((c) => { catMap[c.id] = { name: c.name, slug: c.slug }; });
-
-        const mapped: Article[] = wpPosts.map((post, idx) => {
-          const imageUrl    = post._embedded?.['wp:featuredmedia']?.[0]?.source_url ?? FALLBACK_IMG;
-          const authorName  = post._embedded?.author?.[0]?.name ?? 'Square Meter';
-          const authorAvatar = post._embedded?.author?.[0]?.avatar_urls?.['96'] ?? '';
-          const primaryCatId = post.categories[0] ?? 0;
-          const cat = catMap[primaryCatId] ?? { name: 'Article', slug: 'article' };
-          
-          return {
-            id:           post.id,
-            wpSlug:       post.slug,
-            title:        stripHtml(post.title.rendered),
-            excerpt:      stripHtml(post.excerpt.rendered).replace(/\[…\]/g, '…'),
-            categoryId:   primaryCatId,
-            categorySlug: cat.slug,
-            categoryName: cat.name,
-            image:        imageUrl,
-            readTime:     getReadingTime(post.content.rendered, 'fr'),
-            date:         formatDate(post.date, 'fr'),
-            dateRaw:      post.date, // Store raw ISO date
-            featured:     idx === 0,
-            trending:     idx >= 1 && idx <= 3,
-            author:       authorName,
-            authorImage:  authorAvatar,
-          };
-        });
-        setArticles(mapped);
-        setOriginalArticles(mapped); // Store originals for translation
-      } catch (err: any) {
-        if (!cancelled) setError(err.message ?? t('mag.errorLoading'));
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    };
-    fetchData();
-    return () => { cancelled = true; };
+      setArticles(mapped);
+      setOriginalArticles(mapped);
+    } catch (err: any) {
+      setError(err?.message ?? t('mag.errorLoading'));
+    } finally {
+      setLoading(false);
+    }
   }, [t]);
 
   // Track language changes
@@ -342,7 +293,7 @@ const Mag: React.FC = () => {
     let cancelled = false;
 
     const loadViewCounts = async () => {
-      const articleIds = articles.map((article) => article.id);
+      const articleIds = articles.map(articleViewKey);
 
       if (articleIds.length === 0) {
         setViewCounts({});
@@ -361,6 +312,23 @@ const Mag: React.FC = () => {
       cancelled = true;
     };
   }, [articles]);
+
+  // Realtime view counts: subscribe to the SSE tunnel for the visible articles.
+  const articleIdKey = useMemo(
+    () => articles.map(articleViewKey).join(','),
+    [articles]
+  );
+
+  useEffect(() => {
+    const articleIds = articleIdKey ? articleIdKey.split(',') : [];
+    if (articleIds.length === 0) return;
+
+    const unsubscribe = subscribeToViewCounts(articleIds, ({ counts }) => {
+      setViewCounts((prev) => ({ ...prev, ...counts }));
+    });
+
+    return unsubscribe;
+  }, [articleIdKey]);
 
   // Derived data
   const categories = useMemo(() => [
@@ -388,7 +356,10 @@ const Mag: React.FC = () => {
 
   const featuredArticle  = useMemo(() => articles.find((a) => a.featured), [articles]);
 
-  const resolveViewCount = (articleId: number) => viewCounts[String(articleId)] ?? getViewCount(articleId);
+  const resolveViewCount = (article: Article) => {
+    const key = articleViewKey(article);
+    return viewCounts[key] ?? getViewCount(key);
+  };
 
   const toggleSave = (id: number) => {
     setSavedArticles((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
@@ -541,7 +512,7 @@ const Mag: React.FC = () => {
             {/* Featured Article */}
             {featuredArticle && activeCategory === 'all' && !searchQuery && (
               <div className="mb-8 sm:mb-12 lg:mb-16">
-                <Link to={`/mag/${featuredArticle.id}`} className="group block">
+                <Link to={`/mag/${featuredArticle.wpSlug || featuredArticle.id}`} className="group block">
                   <div className="bg-white border-2 border-gray-200 overflow-hidden group-hover:shadow-[0_25px_50px_-12px_rgba(0,0,0,0.15)] transition-all duration-700">
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-0 items-stretch">
                       <div className="relative overflow-hidden h-64 sm:h-80 lg:h-auto">
@@ -588,12 +559,12 @@ const Mag: React.FC = () => {
                               <div className="font-inter text-gray-500 text-xs flex items-center gap-1.5">
                                 <CalendarIcon className="w-3 h-3 sm:w-4 sm:h-4" />{featuredArticle.date}
                                 <span className="text-gray-300">·</span>
-                                <EyeIcon className="w-3 h-3 sm:w-4 sm:h-4" />{formatViewCount(resolveViewCount(featuredArticle.id))}
+                                <EyeIcon className="w-3 h-3 sm:w-4 sm:h-4" />{formatViewCount(resolveViewCount(featuredArticle))}
                               </div>
                             </div>
                           </div>
                           <ShareButton
-                            url={`${window.location.origin}/mag/${featuredArticle.id}`}
+                            url={`${window.location.origin}/mag/${featuredArticle.wpSlug || featuredArticle.id}`}
                             title={featuredArticle.title}
                             description={featuredArticle.excerpt}
                             className="p-2 text-gray-400 hover:text-[#023927] transition-colors duration-300"
@@ -642,7 +613,7 @@ const Mag: React.FC = () => {
                   .map((article) => (
                     <div key={article.id}
                       className="group bg-white border-2 border-gray-200 overflow-hidden transition-all duration-500 hover:shadow-[0_25px_50px_-12px_rgba(0,0,0,0.15)]">
-                      <Link to={`/mag/${article.id}`}>
+                      <Link to={`/mag/${article.wpSlug || article.id}`}>
                         <div className="relative overflow-hidden h-40 sm:h-48">
                           <img src={article.image} alt={article.title}
                             className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-500" />
@@ -682,7 +653,7 @@ const Mag: React.FC = () => {
                               <div className="font-inter text-gray-400 text-xs flex items-center gap-1.5">
                                 <CalendarIcon className="w-3 h-3" />{article.date}
                                 <span className="text-gray-300">·</span>
-                                <EyeIcon className="w-3 h-3" />{formatViewCount(resolveViewCount(article.id))}
+                                <EyeIcon className="w-3 h-3" />{formatViewCount(resolveViewCount(article))}
                               </div>
                             </div>
                           </div>

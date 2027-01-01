@@ -16,7 +16,6 @@ import {
   HeartIcon,
   UserGroupIcon,
   BuildingOfficeIcon,
-  NewspaperIcon,
   ChartBarIcon,
   StarIcon
 } from '@heroicons/react/24/outline';
@@ -57,7 +56,6 @@ const Footer: React.FC = () => {
     ],
     company: [
       { path: '/agency', label: t('footer.navigation.agency'), Icon: BuildingOfficeIcon },
-      { path: '/mag', label: t('footer.navigation.magazine'), Icon: NewspaperIcon },
       { path: '/careers', label: t('footer.navigation.careers'), Icon: UserGroupIcon },
       { path: '/contact', label: t('footer.navigation.contact'), Icon: PhoneIcon }
     ]

@@ -16,25 +16,31 @@ import {
   EyeIcon,
 } from '@heroicons/react/24/outline';
 import { BookmarkIcon as BookmarkIconSolid } from '@heroicons/react/24/solid';
-import { fetchViewCounts, incrementViewCount, getViewCount, formatViewCount } from '../../utils/articleViews';
+import { fetchViewCounts, incrementViewCount, getViewCount, formatViewCount, articleViewKey } from '../../utils/articleViews';
 import { getReadingTime } from '../../utils/readingTime';
 import ShareButton from '../../components/ShareButton';
 import DOMPurify from 'dompurify';
 
-// ─── WordPress proxy ──────────────────────────────────────────────────────────
-// Development: use local proxy (/setupProxy.js)
-// Production: use Vercel serverless function to solve anti-bot challenge
-const isProduction = process.env.NODE_ENV === 'production';
+import blogArticlesSnapshot from '../../data/blog-articles.snapshot.json';
+function resolveBlogImageUrl(imageUrl?: string | null): string {
+  const value = (imageUrl || '').trim();
+  if (!value) return '';
+  if (/^https?:\/\//i.test(value)) return value;
+  return 'https://api.squaremeter.ma' + (value.startsWith('/') ? '' : '/') + value;
+}
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<string, string>)[c] || c);
+}
+function blogContentToHtml(content?: string | null): string {
+  const text = (content || '').replace(/\r\n/g, '\n').trim();
+  if (!text) return '';
+  return text.split(/\n{2,}/).map((block) => {
+    const lines = block.split('\n').map((l) => l.trim()).filter(Boolean);
+    if (!lines.length) return '';
+    return lines.map((l) => '<p>' + escapeHtml(l) + '</p>').join('');
+  }).filter(Boolean).join('\n');
+}
 
-// Helper to build WordPress API URLs
-const wpUrl = (path: string) => {
-  if (isProduction) {
-    // Vercel serverless function: /api/wordpress?path=/posts/123
-    return `/api/wordpress?path=${encodeURIComponent(path)}`;
-  }
-  // Development proxy: /wp-api/posts/123
-  return `/wp-api${path}`;
-};
 
 interface WPPost {
   id: number;
@@ -55,6 +61,7 @@ interface WPPost {
 
 interface RelatedArticle {
   id: number;
+  slug?: string;
   title: string;
   excerpt: string;
   image: string;
@@ -62,6 +69,7 @@ interface RelatedArticle {
   dateRaw: string; // ISO date string for localization
   categoryName: string;
   readTime: string;
+  sourceRef?: string | null;
 }
 
 interface TocEntry { id: string; text: string; level: number }
@@ -207,110 +215,88 @@ const MagArticle: React.FC = () => {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Fetch post + related
-  useEffect(() => {
-    if (!id) return;
-    setViewCount(getViewCount(id));
-  }, [id]);
-
+  // Load post + related from local snapshot (WordPress connection removed)
   useEffect(() => {
     if (!id) return;
     window.scrollTo(0, 0);
     setLoading(true);
     setError(null);
-    viewIncrementedRef.current = false; // Reset flag on new article
+    viewIncrementedRef.current = false;
     setRelatedViewCounts({});
 
-    (async () => {
+    const run = async () => {
       try {
-        const res = await fetch(wpUrl(`/posts/${id}?_embed`));
-        const ct  = res.headers.get('content-type') ?? '';
-        if (!ct.includes('application/json')) throw new Error('API unavailable');
-        if (!res.ok) throw new Error(`Post non trouvé (${res.status})`);
-        const data: WPPost = await res.json();
-        setPost(data);
-        setOriginalPost(data); // Store original for translation
-        
-        // Set initial category name
-        const initialCategoryName = data._embedded?.['wp:term']?.[0]?.[0]?.name || '';
-        setCategoryName(initialCategoryName);
+        const list = (blogArticlesSnapshot as any).articles || [];
+        const key = String(id).trim();
+        const article = list.find((a: any) =>
+          a.slug === key || String(a.id) === key || String(a.sourceRef || '') === key
+        );
+        if (!article) throw new Error('Article not found');
 
-        // Process content: emoji → h2, inject IDs, build TOC
-        const preprocessed = convertEmojiParasToH2(data.content.rendered);
+        const rawContent = article._wp?.contentRendered || blogContentToHtml(article.content);
+        const fakePost: any = {
+          id: article.id,
+          date: article.publishedAt || article.createdAt,
+          slug: article.slug,
+          title: { rendered: article.title },
+          excerpt: { rendered: article.excerpt || '' },
+          content: { rendered: rawContent },
+          author: 0,
+          featured_media: 0,
+          categories: [],
+          _embedded: {
+            'wp:featuredmedia': article.imageUrl ? [{ source_url: resolveBlogImageUrl(article.imageUrl) }] : [],
+            author: [{ name: article.authorName || 'Square Meter', avatar_urls: { '96': article._wp?.authorAvatar || '' }, description: '' }],
+            'wp:term': [[{ id: 1, name: article.category || 'Article', slug: (article.category || 'article').toLowerCase().replace(/[^a-z0-9]+/g,'-') }]],
+          },
+        };
+        setPost(fakePost);
+        setOriginalPost(fakePost);
+        setCategoryName(article.category || '');
+
+        const preprocessed = convertEmojiParasToH2(rawContent);
         const { content: c, toc: t } = processContent(preprocessed);
         setProcessedContent(sanitizeHtml(c));
         setToc(t);
 
-        // View counter - Only increment once per article load
+        const viewKey = articleViewKey(article);
         if (!viewIncrementedRef.current) {
-          const count = await incrementViewCount(data.id);
+          const count = await incrementViewCount(viewKey);
           setViewCount(count);
           viewIncrementedRef.current = true;
         } else {
-          setViewCount(getViewCount(data.id));
+          setViewCount(getViewCount(viewKey));
         }
 
-        // Related posts
-        const catId = data.categories[0];
-        if (catId) {
-          const rr  = await fetch(wpUrl(`/posts?_embed&per_page=3&categories=${catId}&exclude=${id}`));
-          const rct = rr.headers.get('content-type') ?? '';
-          if (rct.includes('application/json') && rr.ok) {
-            const rp: WPPost[] = await rr.json();
-            setRelated(rp.map((p) => ({
-              id:           p.id,
-              title:        stripHtml(p.title.rendered),
-              excerpt:      stripHtml(p.excerpt.rendered).replace(/\[…\]/g, '…'),
-              image:        p._embedded?.['wp:featuredmedia']?.[0]?.source_url ?? FALLBACK_IMG,
-              date:         formatDate(p.date, 'fr'),
-              dateRaw:      p.date, // Store raw ISO date
-              categoryName: p._embedded?.['wp:term']?.[0]?.[0]?.name ?? '',
-              readTime:     getReadingTime(p.content.rendered, 'fr'),
-            })));
-            setOriginalRelated(rp.map((p) => ({
-              id:           p.id,
-              title:        stripHtml(p.title.rendered),
-              excerpt:      stripHtml(p.excerpt.rendered).replace(/\[…\]/g, '…'),
-              image:        p._embedded?.['wp:featuredmedia']?.[0]?.source_url ?? FALLBACK_IMG,
-              date:         formatDate(p.date, 'fr'),
-              dateRaw:      p.date, // Store raw ISO date
-              categoryName: p._embedded?.['wp:term']?.[0]?.[0]?.name ?? '',
-              readTime:     getReadingTime(p.content.rendered, 'fr'),
-            })));
-
-            const relatedCounts = await fetchViewCounts(rp.map((p) => p.id));
-            setRelatedViewCounts(relatedCounts);
-          }
-        }
+        const rel = list.filter((a: any) => a.slug !== article.slug && (article.category ? a.category === article.category : true)).slice(0, 3);
+        const fallbackRel = rel.length > 0 ? rel : list.filter((a: any) => a.slug !== article.slug).slice(0, 3);
+        const mapped = fallbackRel.map((p: any) => ({
+          id: p.id,
+          slug: p.slug,
+          title: p.title,
+          excerpt: p.excerpt || '',
+          image: resolveBlogImageUrl(p.imageUrl) || FALLBACK_IMG,
+          date: formatDate(p.publishedAt || p.createdAt, 'fr'),
+          dateRaw: p.publishedAt || p.createdAt,
+          categoryName: p.category || '',
+          readTime: getReadingTime(p.content || p.excerpt || '', 'fr'),
+          sourceRef: p.sourceRef ?? null,
+        }));
+        setRelated(mapped);
+        setOriginalRelated(mapped);
+        try {
+          const relatedCounts = await fetchViewCounts(fallbackRel.map((p: any) => articleViewKey(p)));
+          setRelatedViewCounts(relatedCounts);
+        } catch { /* ignore view counts */ }
       } catch (err: any) {
-        setError(err.message ?? 'Unable to load article');
+        setError(err?.message ?? 'Unable to load article');
       } finally {
         setLoading(false);
       }
-    })();
+    };
+
+    run();
   }, [id]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const loadRelatedViewCounts = async () => {
-      if (related.length === 0) {
-        setRelatedViewCounts({});
-        return;
-      }
-
-      const counts = await fetchViewCounts(related.map((article) => article.id));
-      if (!cancelled) {
-        setRelatedViewCounts(counts);
-      }
-    };
-
-    loadRelatedViewCounts();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [related]);
 
   // Track language changes
   useEffect(() => {
@@ -589,7 +575,7 @@ const MagArticle: React.FC = () => {
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
                       {related.map((r) => (
-                        <Link key={r.id} to={`/mag/${r.id}`}
+                        <Link key={r.id} to={`/mag/${(r as any).slug || r.id}`}
                           className="group bg-white border-2 border-gray-200 overflow-hidden hover:border-[#023927] transition-all duration-500 hover:shadow-lg">
                           <div className="relative h-36 overflow-hidden">
                             <img src={r.image} alt={r.title}
@@ -598,7 +584,7 @@ const MagArticle: React.FC = () => {
                               <span className="absolute bottom-2 left-3 px-2 py-0.5 bg-black/70 text-white font-inter text-xs uppercase tracking-wide">{r.categoryName}</span>
                             )}
                             <span className="absolute top-2 right-2 flex items-center gap-1 px-2 py-0.5 bg-black/60 text-white font-inter text-xs">
-                              <EyeIcon className="w-3 h-3" />{formatViewCount(relatedViewCounts[String(r.id)] ?? getViewCount(r.id))}
+                              <EyeIcon className="w-3 h-3" />{formatViewCount(relatedViewCounts[articleViewKey(r)] ?? getViewCount(articleViewKey(r)))}
                             </span>
                           </div>
                           <div className="p-4">
